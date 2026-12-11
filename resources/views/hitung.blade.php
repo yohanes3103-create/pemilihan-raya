@@ -37,7 +37,6 @@ body {
     flex-direction: column;
 }
 
-/* Header Biru dengan aksen garis Kuning */
 header {
     display: flex;
     justify-content: space-between;
@@ -48,7 +47,6 @@ header {
     border-bottom: 4px solid var(--yellow-main);
     box-shadow: 0 4px 12px rgba(15, 44, 89, 0.15);
     gap: 12px;
-    flex-wrap: wrap;
 }
 
 .header-brand {
@@ -62,7 +60,6 @@ header {
     height: 42px;
     object-fit: cover;
     border-radius: 50%;
-    transform: scale(1.03);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
@@ -73,7 +70,6 @@ header h1 {
     letter-spacing: -0.02em;
 }
 
-/* Indikator Titik Online Hijau */
 .status-online {
     width: 14px;
     height: 14px;
@@ -85,21 +81,11 @@ header h1 {
 }
 
 @keyframes pulse-online {
-    0% {
-        transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-    }
-    70% {
-        transform: scale(1);
-        box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
-    }
-    100% {
-        transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
-    }
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
 }
 
-/* Layout Utama: 2 kolom berdampingan untuk Paslon */
 main {
     padding: 22px 28px 12px;
     display: grid;
@@ -111,7 +97,6 @@ main {
     flex: 1;
 }
 
-/* Kartu Paslon */
 .kartu {
     background: #ffffff;
     border-radius: 20px;
@@ -121,11 +106,6 @@ main {
     display: flex;
     align-items: stretch;
     gap: 24px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.kartu:hover {
-    box-shadow: 0 12px 28px -4px rgba(29, 78, 216, 0.12);
 }
 
 .profil {
@@ -240,7 +220,6 @@ main {
     stroke-linecap: round;
 }
 
-/* Tombol Aksi */
 .aksi {
     display: flex;
     gap: 10px;
@@ -271,7 +250,6 @@ button.besar {
 
 button.besar:hover {
     background: var(--yellow-hover);
-    transform: translateY(-1px);
 }
 
 button.undo {
@@ -284,17 +262,10 @@ button.undo {
     white-space: nowrap;
 }
 
-button.undo:hover {
-    background: #f1f5f9;
-    color: var(--text-dark);
-    border-color: #94a3b8;
-}
-
 button:active {
     transform: scale(0.97);
 }
 
-/* Kartu Suara Tidak Sah membentang 2 kolom di bawah */
 .kartu.tidak {
     grid-column: 1 / -1;
     padding: 16px 24px;
@@ -362,11 +333,6 @@ button:active {
     font-size: 16px;
 }
 
-.kartu.tidak .aksi button.besar:hover {
-    background: var(--blue-dark);
-}
-
-/* Footer Statistik */
 footer {
     padding: 12px 28px 22px;
     display: flex;
@@ -385,7 +351,6 @@ footer {
     display: flex;
     align-items: center;
     gap: 14px;
-    flex-wrap: wrap;
     justify-content: center;
 }
 
@@ -413,6 +378,13 @@ footer {
 </style>
 </head>
 <body>
+@php
+    $paslonsInit = \App\Models\Paslon::withCount('votes')->orderBy('nomor')->get();
+    $tidakSahInit = \App\Models\Vote::whereNull('paslon_id')->count();
+    $sahInit = $paslonsInit->sum('votes_count');
+    $totalInit = $sahInit + $tidakSahInit;
+@endphp
+
 <header>
     <div class="header-brand">
         <img src="/images/logo misdinar.png" alt="Logo Misdinar" class="header-logo">
@@ -421,35 +393,90 @@ footer {
     <span class="status-online" title="{{ $operator ? 'Mode Operator' : 'Layar Pantau Live' }}"></span>
 </header>
 
-<main id="kartu"></main>
+<main id="kartu">
+    @foreach($paslonsInit as $p)
+        <section class="kartu">
+            <div class="profil">
+                <div class="foto-wrap">
+                    @if($p->foto)
+                        <img class="foto" src="{{ asset('storage/' . $p->foto) }}" alt="">
+                    @else
+                        <div class="foto">{{ $p->nomor }}</div>
+                    @endif
+                </div>
+                <div class="nomor">Paslon {{ $p->nomor }}</div>
+                <div class="nama">{{ $p->nama }}</div>
+            </div>
+            <div class="hasil">
+                <div class="skor-box">
+                    <span class="skor-label">Perolehan</span>
+                    <div class="jumlah">{{ $p->votes_count }}</div>
+                </div>
+                <div class="turus"></div>
+                @if($operator)
+                    <div class="aksi">
+                        <button class="besar" onclick="catat({{ $p->id }})">+1 Suara</button>
+                        <button class="undo" onclick="undo({{ $p->id }})">&#8617; Undo</button>
+                    </div>
+                @endif
+            </div>
+        </section>
+    @endforeach
+
+    <section class="kartu tidak">
+        <div class="profil"><div class="nama">Suara Tidak Sah</div></div>
+        <div class="hasil">
+            <div class="jumlah">{{ $tidakSahInit }}</div>
+            <div class="turus"></div>
+            @if($operator)
+                <div class="aksi">
+                    <button class="besar" onclick="catat(null)">+1 Tidak Sah</button>
+                    <button class="undo" onclick="undo(null)">&#8617; Undo</button>
+                </div>
+            @endif
+        </div>
+    </section>
+</main>
 
 <footer>
-    <div class="ringkas-box" id="ringkas">Memuat data suara…</div>
+    <div class="ringkas-box" id="ringkas">
+        <span class="stat-pill">Suara Sah: <b>{{ $sahInit }}</b></span>
+        <span>&bull;</span>
+        <span class="stat-pill">Tidak Sah: <b>{{ $tidakSahInit }}</b></span>
+        <span>&bull;</span>
+        <span class="stat-pill total">Total Dibaca: <b>{{ $totalInit }}</b></span>
+    </div>
 </footer>
 
 <script>
-const OPERATOR = @json($operator);
-const token = document.querySelector('meta[name=csrf-token]').content;
+const OPERATOR = {{ $operator ? 'true' : 'false' }};
+const token = document.querySelector('meta[name="csrf-token"]').content;
 let state = null;
 let chain = Promise.resolve();
 
-// Sinkron instan antar window/tab di browser yang sama (operator -> layar)
-const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('suara-hitung') : null;
-if (kanal && !OPERATOR) kanal.onmessage = e => render(e.data);
+const kanal = ('BroadcastChannel' in window) ? new BroadcastChannel('suara-hitung') : null;
+if (kanal && !OPERATOR) {
+    kanal.onmessage = function (e) { render(e.data); };
+}
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+}
 
-// 4 lidi + 1 coretan miring = 1 kelompok (5 suara)
 function turus(n) {
-    const grup = (k, coret) => {
+    function grup(k, coret) {
         let s = '<svg class="grp" viewBox="0 0 60 60">';
         for (let i = 0; i < k; i++) {
             const x = 10 + i * 12;
-            s += `<line x1="${x}" y1="6" x2="${x}" y2="54"/>`;
+            s += '<line x1="' + x + '" y1="6" x2="' + x + '" y2="54"/>';
         }
-        if (coret) s += '<line x1="2" y1="44" x2="56" y2="16"/>';
+        if (coret) {
+            s += '<line x1="2" y1="44" x2="56" y2="16"/>';
+        }
         return s + '</svg>';
-    };
+    }
     let html = '';
     for (let i = 0; i < Math.floor(n / 5); i++) html += grup(4, true);
     if (n % 5) html += grup(n % 5, false);
@@ -457,46 +484,112 @@ function turus(n) {
 }
 
 function render(d) {
-    if (state && d.waktu < state.waktu) return; // data basi (kalah cepat dari yang lebih baru)
+    if (!d || !d.paslons) return;
+    if (state && d.waktu < state.waktu) return;
     state = d;
-    document.getElementById('ringkas').innerHTML = `
-        <span class="stat-pill">Suara Sah: <b>${d.sah}</b></span>
-        <span>•</span>
-        <span class="stat-pill">Tidak Sah: <b>${d.tidak_sah}</b></span>
-        <span>•</span>
-        <span class="stat-pill total">Total Dibaca: <b>${d.total}</b></span>
-    `;
+
+    document.getElementById('ringkas').innerHTML =
+        '<span class="stat-pill">Suara Sah: <b>' + d.sah + '</b></span>' +
+        '<span>&bull;</span>' +
+        '<span class="stat-pill">Tidak Sah: <b>' + d.tidak_sah + '</b></span>' +
+        '<span>&bull;</span>' +
+        '<span class="stat-pill total">Total Dibaca: <b>' + d.total + '</b></span>';
 
     let h = '';
-    d.paslons.forEach(p => {
+    d.paslons.forEach(function (p) {
         const foto = p.foto
-            ? `<img class="foto" src="${esc(p.foto)}" alt="">`
-            : `<div class="foto">${esc(p.nomor)}</div>`;
-        h += `<section class="kartu">
-            <div class="profil">
-                <div class="foto-wrap">${foto}</div>
-                <div class="nomor">Paslon ${esc(p.nomor)}</div>
-                <div class="nama">${esc(p.nama)}</div>
-            </div>
-            <div class="hasil">
-                <div class="skor-box">
-                    <span class="skor-label">Perolehan</span>
-                    <div class="jumlah">${p.jumlah}</div>
-                </div>
-                <div class="turus">${turus(p.jumlah)}</div>
-                ${OPERATOR ? `<div class="aksi"><button class="besar" onclick="catat(${p.id})">+1 Suara</button><button class="undo" onclick="undo(${p.id})">↩ Undo</button></div>` : ''}
-            </div>
-        </section>`;
+            ? '<img class="foto" src="' + esc(p.foto) + '" alt="">'
+            : '<div class="foto">' + esc(p.nomor) + '</div>';
+
+        const tombol = OPERATOR
+            ? '<div class="aksi"><button class="besar" onclick="catat(' + p.id + ')">+1 Suara</button><button class="undo" onclick="undo(' + p.id + ')">&#8617; Undo</button></div>'
+            : '';
+
+        h += '<section class="kartu">' +
+            '<div class="profil">' +
+                '<div class="foto-wrap">' + foto + '</div>' +
+                '<div class="nomor">Paslon ' + esc(p.nomor) + '</div>' +
+                '<div class="nama">' + esc(p.nama) + '</div>' +
+            '</div>' +
+            '<div class="hasil">' +
+                '<div class="skor-box">' +
+                    '<span class="skor-label">Perolehan</span>' +
+                    '<div class="jumlah">' + p.jumlah + '</div>' +
+                '</div>' +
+                '<div class="turus">' + turus(p.jumlah) + '</div>' +
+                tombol +
+            '</div>' +
+        '</section>';
     });
-    h += `<section class="kartu tidak">
-        <div class="profil"><div class="nama">Suara Tidak Sah</div></div>
-        <div class="hasil">
-            <div class="jumlah">${d.tidak_sah}</div>
-            <div class="turus">${turus(d.tidak_sah)}</div>
-            ${OPERATOR ? `<div class="aksi"><button class="besar" onclick="catat(null)">+1 Tidak Sah</button><button class="undo" onclick="undo(null)">↩ Undo</button></div>` : ''}
-        </div>
-    </section>`;
+
+    const tombolTidak = OPERATOR
+        ? '<div class="aksi"><button class="besar" onclick="catat(null)">+1 Tidak Sah</button><button class="undo" onclick="undo(null)">&#8617; Undo</button></div>'
+        : '';
+
+    h += '<section class="kartu tidak">' +
+        '<div class="profil"><div class="nama">Suara Tidak Sah</div></div>' +
+        '<div class="hasil">' +
+            '<div class="jumlah">' + d.tidak_sah + '</div>' +
+            '<div class="turus">' + turus(d.tidak_sah) + '</div>' +
+            tombolTidak +
+        '</div>' +
+    '</section>';
+
     document.getElementById('kartu').innerHTML = h;
 }
 
-// Request diantre satu per satu supaya urutan input tetap benar wal
+function kirim(url, body) {
+    chain = chain
+        .then(function () {
+            return fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': token,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(body || {})
+            });
+        })
+        .then(function (r) {
+            if (!r.ok) throw new Error();
+            return r.json();
+        })
+        .then(function (d) {
+            render(d);
+            if (kanal) kanal.postMessage(d);
+        })
+        .catch(function () {
+            alert('Gagal menyimpan. Cek koneksi/server lalu cek hitungan di layar.');
+        });
+}
+
+function catat(id) { kirim('/suara', {paslon_id: id}); }
+function undo(id) { kirim('/suara/undo', {paslon_id: id}); }
+function undoTerakhir() { kirim('/suara/undo', {terakhir: true}); }
+
+async function muat() {
+    try {
+        const res = await fetch('/data');
+        const json = await res.json();
+        render(json);
+    } catch (e) {}
+}
+
+muat();
+if (!OPERATOR) {
+    setInterval(muat, 1000);
+}
+
+if (OPERATOR) {
+    document.addEventListener('keydown', function (e) {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'Backspace') { e.preventDefault(); return undoTerakhir(); }
+        if (e.key === '3') return catat(null);
+        const p = state && state.paslons.find(function (x) { return String(x.nomor) === e.key; });
+        if (p) catat(p.id);
+    });
+}
+</script>
+</body>
+</html>
