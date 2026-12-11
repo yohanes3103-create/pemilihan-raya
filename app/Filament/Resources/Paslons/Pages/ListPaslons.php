@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Paslons\Pages;
 use App\Filament\Resources\Paslons\PaslonResource;
 use App\Models\Vote;
 use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
@@ -16,6 +17,9 @@ class ListPaslons extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            CreateAction::make()
+                ->label('Tambah Paslon')
+                ->icon('heroicon-o-plus'),
             Action::make('resetSuara')
                 ->label('Reset semua suara')
                 ->icon('heroicon-o-trash')
