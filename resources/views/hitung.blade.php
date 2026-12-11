@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=1100">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Pemilihan Ketua Misdinar St. Yohanes Paulus II</title>
 <link rel="icon" type="image/png" href="/images/logo misdinar.png">
@@ -410,27 +410,6 @@ footer {
 .stat-pill.total b {
     color: #854d0e;
 }
-
-@media (max-width: 980px) {
-    main {
-        grid-template-columns: 1fr;
-        padding: 16px;
-    }
-    .kartu {
-        flex-direction: column;
-        text-align: center;
-    }
-    .profil {
-        flex: none;
-    }
-    .kartu.tidak .hasil {
-        flex-direction: column;
-        width: 100%;
-    }
-    .kartu.tidak .aksi {
-        width: 100%;
-    }
-}
 </style>
 </head>
 <body>
@@ -454,6 +433,10 @@ const token = document.querySelector('meta[name=csrf-token]').content;
 let state = null;
 let chain = Promise.resolve();
 
+// Sinkron instan antar window/tab di browser yang sama (operator -> layar)
+const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('suara-hitung') : null;
+if (kanal && !OPERATOR) kanal.onmessage = e => render(e.data);
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // 4 lidi + 1 coretan miring = 1 kelompok (5 suara)
@@ -474,6 +457,7 @@ function turus(n) {
 }
 
 function render(d) {
+    if (state && d.waktu < state.waktu) return; // data basi (kalah cepat dari yang lebih baru)
     state = d;
     document.getElementById('ringkas').innerHTML = `
         <span class="stat-pill">Suara Sah: <b>${d.sah}</b></span>
@@ -515,39 +499,4 @@ function render(d) {
     document.getElementById('kartu').innerHTML = h;
 }
 
-// Request diantre satu per satu supaya urutan input tetap benar walau mengetik cepat
-function kirim(url, body) {
-    chain = chain
-        .then(() => fetch(url, {
-            method: 'POST',
-            headers: {'X-CSRF-TOKEN': token, 'Content-Type': 'application/json', 'Accept': 'application/json'},
-            body: JSON.stringify(body || {}),
-        }))
-        .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-        .then(render)
-        .catch(() => alert('Gagal menyimpan. Cek koneksi/server lalu cek hitungan di layar.'));
-}
-
-const catat = id => kirim('/suara', {paslon_id: id});
-const undo = id => kirim('/suara/undo', {paslon_id: id});
-const undoTerakhir = () => kirim('/suara/undo', {terakhir: true});
-
-async function muat() {
-    try { render(await (await fetch('/data')).json()); } catch (e) {}
-}
-
-muat();
-if (!OPERATOR) setInterval(muat, 2000); // layar proyektor auto-refresh
-
-if (OPERATOR) {
-    document.addEventListener('keydown', e => {
-        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (e.key === 'Backspace') { e.preventDefault(); return undoTerakhir(); }
-        if (e.key === '3') return catat(null);
-        const p = state && state.paslons.find(x => String(x.nomor) === e.key);
-        if (p) catat(p.id);
-    });
-}
-</script>
-</body>
-</html>
+// Request diantre satu per satu supaya urutan input tetap benar wal
