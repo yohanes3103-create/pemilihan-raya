@@ -37,6 +37,7 @@ class HitungController extends Controller
             'tidak_sah' => $tidakSah,
             'sah'       => $sah,
             'total'     => $sah + $tidakSah,
+            'waktu'     => microtime(true),
         ]);
     }
 

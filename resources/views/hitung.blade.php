@@ -578,7 +578,7 @@ async function muat() {
 
 muat();
 if (!OPERATOR) {
-    setInterval(muat, 1000);
+    setInterval(muat, 3000);
 }
 
 if (OPERATOR) {
